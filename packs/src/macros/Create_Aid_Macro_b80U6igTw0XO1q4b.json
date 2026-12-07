@@ -1,0 +1,13 @@
+{
+  "_id": "b80U6igTw0XO1q4b",
+  "author": "E9zWf1a6ounUt7Ro",
+  "command": "game.activemacros.createAidMacro(actor);",
+  "img": "icons/skills/trades/plating-metal-welding-steel.webp",
+  "name": "Create Aid Macro",
+  "ownership": {
+    "default": 2
+  },
+  "scope": "global",
+  "type": "script",
+  "_key": "!macros!b80U6igTw0XO1q4b"
+}

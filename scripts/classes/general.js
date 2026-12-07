@@ -1,4 +1,11 @@
-import {defDCMap, moduleName, OFF_GUARD_TARGET_EFF} from "../const.js";
+import {
+    defDCMap,
+    moduleName,
+    OFF_GUARD_TARGET_EFF,
+    AID_MACRO_ICONS,
+    AID_MACRO_LORE_ICON,
+    AID_MACRO_DEFAULT_ICON
+} from "../const.js";
 import {
     actorFeat,
     addItemToActor,
@@ -256,7 +263,7 @@ export async function scareToDeath(actor) {
     }
 }
 
-export async function aid(actor) {
+export async function aid(actor, skillId) {
     let prefix = game.system.id === "pf2e"
         ? `${moduleName}.effects`
         : `${moduleName}.effects-sf2e`;
@@ -266,22 +273,30 @@ export async function aid(actor) {
         `Compendium.${prefix}.Item.FNg7DnPqAJUHa7M3`,//+2
         `Compendium.${prefix}.Item.I2ybp2bragN3affJ`,//+3
         `Compendium.${prefix}.Item.YflHqtJFA40JQULG`,//+4
+        skillId,
     )
 }
 
-export async function aidBase(actor, criticalFailure, success, criticalSuccess, criticalSuccessMaster, criticalSuccessLegendary) {
+export async function aidBase(actor, criticalFailure, success, criticalSuccess, criticalSuccessMaster, criticalSuccessLegendary, skillId) {
     if (game.user.targets.size === 0) {
         ui.notifications.info(`Need to select target to apply Aid effect`);
         return;
     }
     let target = game.user.targets.first().actor;
 
+    let skill = skillId ? actor.getStatistic(skillId) : null;
+    if (skillId && !skill) {
+        let skillName = skillId.replaceAll("-", " ").titleCase();
+        ui.notifications.warn(`${actor.name} does not have ${skillName}`);
+        return;
+    }
+
     let defDC = defDCMap[game.settings.get(moduleName, "defAidDC")];
     let styles = `style="display: flex; align-items: center; justify-content: space-between;"`
-    let weapons = actor.system.actions.filter(h => h.ready);
-    let spellCast = actor.spellcasting.contents.filter(a => a.id !== "rituals");
+    let weapons = skill ? [] : actor.system.actions.filter(h => h.ready);
+    let spellCast = skill ? [] : actor.spellcasting.contents.filter(a => a.id !== "rituals");
 
-    let skillsHtml = `<option value="perception" data-skill='true'>${game.i18n.localize("PF2E.PerceptionLabel")}</option>` + Object.values(_token.actor.skills).map(s => {
+    let skillsHtml = skill ? "" : `<option value="perception" data-skill='true'>${game.i18n.localize("PF2E.PerceptionLabel")}</option>` + Object.values(_token.actor.skills).map(s => {
         return `<option value="${s.slug}" data-skill='true'>${s.label}</option>`
     });
     let weaponsHtml = weapons.map(s => {
@@ -291,15 +306,19 @@ export async function aidBase(actor, criticalFailure, success, criticalSuccess, 
         return `<option value="${s.id}" data-skill='false' data-spellcast='true'>${s.name}</option>`
     });
 
+    let actionHtml = skill ? "" : `
+        <p ${styles}>
+            <strong>Skill or Attack</strong>
+            <select id="actions">
+                ${game.settings.get(moduleName, "aidWeaponTop") ? weaponsHtml + skillsHtml + spellcastHtml : skillsHtml + weaponsHtml + spellcastHtml}
+            </select>
+        </p>
+    `
+
     const {id, isSkill, isSpellCast, dc} = await foundry.applications.api.DialogV2.wait({
-        window: {title: "Aid"},
+        window: {title: skill ? `Aid (${skill.label})` : "Aid"},
         content: `
-            <p ${styles}>
-                <strong>Skill or Attack</strong>
-                <select id="actions">
-                    ${game.settings.get(moduleName, "aidWeaponTop") ? weaponsHtml + skillsHtml + spellcastHtml : skillsHtml + weaponsHtml + spellcastHtml}
-                </select>
-            </p>
+            ${actionHtml}
             <p ${styles}>
                 <strong>DC</strong>
                 <input class='dc' type="number" value='${defDC}' min="0" style="width: 5ch;">
@@ -309,9 +328,9 @@ export async function aidBase(actor, criticalFailure, success, criticalSuccess, 
             action: "ok", label: "Use", icon: "<i class='fa-solid fa-hand-fist'></i>",
             callback: (event, button, form) => {
                 return {
-                    id: readDialogValue(form, "#actions"),
-                    isSkill: readDialogSelectedDataset(form, "#actions", "skill") === "true",
-                    isSpellCast: readDialogSelectedDataset(form, "#actions", "spellcast") === "true",
+                    id: skill ? skillId : readDialogValue(form, "#actions"),
+                    isSkill: skill ? true : readDialogSelectedDataset(form, "#actions", "skill") === "true",
+                    isSpellCast: skill ? false : readDialogSelectedDataset(form, "#actions", "spellcast") === "true",
                     dc: parseInt(readDialogValue(form, ".dc")) ?? defDC
                 }
 
@@ -401,6 +420,71 @@ export async function aidBase(actor, criticalFailure, success, criticalSuccess, 
         }
 
     }
+}
+
+export async function createAidMacro(actor) {
+    const choices = [
+        { slug: "perception", label: game.i18n.localize("PF2E.PerceptionLabel") },
+        ...Object.entries(CONFIG.PF2E.skills).map(([slug, data]) => ({ slug, label: game.i18n.localize(data.label) }))
+    ].sort((a, b) => a.label.localeCompare(b.label));
+    const lores = Object.values(actor?.skills ?? {})
+        .filter((skill) => skill.lore)
+        .map((skill) => ({ slug: skill.slug, label: skill.label }));
+
+    const { escapeHTML } = foundry.utils;
+    const option = ({ slug, label }) => `<option value="${slug}" data-label="${escapeHTML(label)}">${escapeHTML(label)}</option>`;
+    const rowStyle = `style="display: flex; align-items: center; justify-content: space-between; gap: 1em;"`;
+    const loresHtml = lores.length ? `<optgroup label="Lores">${lores.map(option).join("")}</optgroup>` : "";
+    const picked = await foundry.applications.api.DialogV2.wait({
+        window: { title: "Create Aid Macro" },
+        content: `
+            <p ${rowStyle}>
+                <strong>Skill</strong>
+                <select name="skill">
+                    <optgroup label="Skills">${choices.map(option).join("")}</optgroup>
+                    ${loresHtml}
+                </select>
+            </p>
+        `,
+        buttons: [{
+            action: "ok",
+            label: "Create Macro", icon: "<i class='fa-solid fa-wand-magic-sparkles'></i>",
+            default: true,
+            callback: (event, button, form) => {
+                const slug = readDialogValue(form, "select[name=skill]");
+                const label = readDialogSelectedDataset(form, "select[name=skill]", "label");
+                return { slug, label };
+            },
+        }, {
+            action: "cancel",
+            label: "Cancel", icon: "<i class='fa-solid fa-ban'></i>",
+        }],
+        rejectClose: false,
+    });
+    if (!picked?.slug) return;
+
+    const name = `Aid (${picked.label})`;
+    const command = `game.activemacros.aid(actor, ${JSON.stringify(picked.slug)});`;
+    const img = AID_MACRO_ICONS[picked.slug] ?? (lores.some((lore) => lore.slug === picked.slug)
+        ? AID_MACRO_LORE_ICON
+        : AID_MACRO_DEFAULT_ICON
+    );
+
+    const existingMacro = game.macros.find((macro) => macro.name === name && macro.author?.id === game.user.id);
+    if (existingMacro) {
+        await existingMacro.update({ type: "script", command, img });
+        ui.notifications.info(`Updated macro "${name}"`);
+        return;
+    }
+
+    await Macro.create({
+        name,
+        type: "script",
+        scope: "global",
+        command,
+        img
+    });
+    ui.notifications.info(`Created macro "${name}" in the Macro Directory`);
 }
 
 export async function shapeshifting(token) {

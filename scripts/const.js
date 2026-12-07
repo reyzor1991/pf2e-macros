@@ -110,11 +110,37 @@ function OFF_GUARD_TARGET_EFF() {
     }
 }
 
+const AID_MACRO_ICONS = {
+    perception: "icons/magic/perception/eye-tendrils-web-purple.webp",
+    acrobatics: "icons/creatures/mammals/deer-movement-leap-green.webp",
+    arcana: "icons/magic/symbols/star-yellow.webp",
+    athletics: "icons/magic/control/buff-strength-muscle-damage.webp",
+    crafting: "icons/skills/trades/smithing-anvil-silver-red.webp",
+    deception: "icons/magic/control/mouth-smile-deception-purple.webp",
+    diplomacy: "icons/skills/social/handshake.webp",
+    intimidation: "icons/skills/melee/unarmed-punch-fist-white.webp",
+    medicine: "icons/skills/wounds/injury-stitched-flesh-red.webp",
+    nature: "icons/magic/nature/tree-roots-glow-yellow.webp",
+    occultism: "icons/magic/symbols/rune-sigil-black-pink.webp",
+    performance: "icons/skills/trades/music-singing-voice-blue.webp",
+    religion: "icons/magic/holy/saint-glass-portrait-halo.webp",
+    society: "icons/skills/social/diplomacy-unity-alliance.webp",
+    stealth: "icons/magic/perception/silhouette-stealth-shadow.webp",
+    survival: "icons/tools/navigation/map-chart-tan.webp",
+    thievery: "icons/tools/hand/lockpicks-steel-grey.webp",
+};
+
+const AID_MACRO_LORE_ICON = "icons/sundries/books/book-embossed-bound-brown.webp";
+const AID_MACRO_DEFAULT_ICON = "icons/skills/social/diplomacy-handshake-blue.webp";
+
 export {
     moduleName,
     DEFAULT_FAVORITE,
     TO_AVERAGE_DMG,
     OFF_GUARD_TARGET_EFF,
     defDCMap,
-    dcByLevel
+    dcByLevel,
+    AID_MACRO_ICONS,
+    AID_MACRO_LORE_ICON,
+    AID_MACRO_DEFAULT_ICON
 }
