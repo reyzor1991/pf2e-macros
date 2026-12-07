@@ -1,3 +1,6 @@
+### Version 1.1.12
+- Add Create Aid Macro
+
 ### Version 1.1.11
 - Fix Flurry of Blows
 

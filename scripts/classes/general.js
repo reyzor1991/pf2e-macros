@@ -278,6 +278,10 @@ export async function aid(actor, skillId) {
 }
 
 export async function aidBase(actor, criticalFailure, success, criticalSuccess, criticalSuccessMaster, criticalSuccessLegendary, skillId) {
+    if (!actor) {
+        ui.notifications.info(`Select your token before using this macro`);
+        return;
+    }
     if (game.user.targets.size === 0) {
         ui.notifications.info(`Need to select target to apply Aid effect`);
         return;
@@ -296,7 +300,7 @@ export async function aidBase(actor, criticalFailure, success, criticalSuccess, 
     let weapons = skill ? [] : actor.system.actions.filter(h => h.ready);
     let spellCast = skill ? [] : actor.spellcasting.contents.filter(a => a.id !== "rituals");
 
-    let skillsHtml = skill ? "" : `<option value="perception" data-skill='true'>${game.i18n.localize("PF2E.PerceptionLabel")}</option>` + Object.values(_token.actor.skills).map(s => {
+    let skillsHtml = skill ? "" : `<option value="perception" data-skill='true'>${game.i18n.localize("PF2E.PerceptionLabel")}</option>` + Object.values(actor.skills).map(s => {
         return `<option value="${s.slug}" data-skill='true'>${s.label}</option>`
     });
     let weaponsHtml = weapons.map(s => {
@@ -327,11 +331,12 @@ export async function aidBase(actor, criticalFailure, success, criticalSuccess, 
         buttons: [{
             action: "ok", label: "Use", icon: "<i class='fa-solid fa-hand-fist'></i>",
             callback: (event, button, form) => {
+                const dcValue = parseInt(readDialogValue(form, ".dc"));
                 return {
                     id: skill ? skillId : readDialogValue(form, "#actions"),
                     isSkill: skill ? true : readDialogSelectedDataset(form, "#actions", "skill") === "true",
                     isSpellCast: skill ? false : readDialogSelectedDataset(form, "#actions", "spellcast") === "true",
-                    dc: parseInt(readDialogValue(form, ".dc")) ?? defDC
+                    dc: Number.isFinite(dcValue) ? dcValue : defDC
                 }
 
             }
